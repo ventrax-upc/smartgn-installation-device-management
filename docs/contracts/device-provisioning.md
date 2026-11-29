@@ -8,9 +8,9 @@ EMQX authorization is restricted to `smartgn/devices/{deviceId}/telemetry` with 
 
 Association versions and validity intervals survive replacement. Reassociation requires an explicit confirmed zero-pending buffer drain with evidence; missing state is unavailable, never an assumed empty buffer. Administrative gap resolution requires a reason. Older intervals are closed/synchronized without rewriting their ownership.
 
-## Provisional Telemetry adapter
+## Internal Telemetry contract
 
-These wire shapes are development contracts inherited/refined for local tests. The real future Telemetry service must ratify them; they are not asserted to be its definitive API.
+Installation calls the following private endpoints on Telemetry.
 
 - POST `/internal/v1/device-associations`: deviceId, version, accountId, propertyId, pointId, validFrom and optional validTo; acknowledgement identifies the exact device/version with confirmed=true.
 - POST `/internal/v1/devices/status-query`: accountId, deviceIds, purpose=DEVICE_OPERATIONS; returns deviceId, connectionState and lastContact only. Responses outside requested scope are rejected.
@@ -18,4 +18,4 @@ These wire shapes are development contracts inherited/refined for local tests. T
 
 Calls have bounded timeouts, a service credential and X-Correlation-ID. The local SQLite simulator supplies metadata/buffer facts only when explicitly provided by authenticated fixture input. It does not ingest MQTT or calculate readings. Missing last contact never becomes a current observation. Completion requires CONNECTED metadata with lastContact less than 30 seconds old and no more than 5 seconds in the future; the exact device version is rechecked under the closure lock.
 
-Current publication authorization and historical reading attribution are separate concerns. Future Telemetry must preserve the association version/timestamps of buffered historical packets and use its confirmed association ledger. General domain events carry no device secrets; provisioning work stores only protected references.
+Publication authorization checks the active association. Telemetry attributes buffered readings using their association versions, timestamps and confirmed validity intervals. General domain events carry no device secrets. Provisioning stores only protected references.

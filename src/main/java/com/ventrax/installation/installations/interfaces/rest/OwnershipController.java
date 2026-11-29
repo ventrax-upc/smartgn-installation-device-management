@@ -56,7 +56,7 @@ public class OwnershipController {
                                                 && a.accountId().equals(d.accountId())
                                                 && a.pointId().equals(d.pointId()))
                         .isPresent();
-        return Map.of(
+        var result = new LinkedHashMap<>(Map.<String, Object>of(
                 "deviceId",
                 id,
                 "associationVersion",
@@ -71,6 +71,10 @@ public class OwnershipController {
                                         .DeviceStatus.ACTIVE
                         && d.brokerConfirmed()
                         && d.telemetryConfirmed()
-                        && associationVersion == d.associationVersion());
+                        && associationVersion == d.associationVersion()));
+        store.findAssociation(id, associationVersion)
+                .filter(InstallationModels.Association::confirmed)
+                .ifPresent(association -> result.put("association", association));
+        return result;
     }
 }
