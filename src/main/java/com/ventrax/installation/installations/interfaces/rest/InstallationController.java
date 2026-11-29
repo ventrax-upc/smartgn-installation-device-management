@@ -19,6 +19,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.HashMap;
 import java.util.UUID;
 
 @RestController
@@ -44,6 +45,14 @@ public final class InstallationController {
     public record CancelInstallation(
             @NotNull @PositiveOrZero Long version, @NotBlank @Size(max = 1000) String reason) {}
 
+    public record InstallationQueueItem(
+            @com.fasterxml.jackson.annotation.JsonUnwrapped Installation installation,
+            String propertyName,
+            String pointName,
+            String address) {}
+
+    private record InstallationLocation(String propertyName, String pointName, String address) {}
+
     private final InstallationOperations operations;
     private final org.springframework.jdbc.core.JdbcTemplate db;
 
@@ -55,12 +64,38 @@ public final class InstallationController {
 
     @GetMapping
     @Operation(summary = "List installations administered by SuperAdmin")
-    public List<Installation> list(
+    public List<InstallationQueueItem> list(
             @Parameter(hidden = true) @RequestAttribute("actor") Actor actor,
             @RequestParam(defaultValue = "0") int offset,
             @RequestParam(defaultValue = "50") int limit,
             @RequestParam(required = false) InstallationStatus status) {
-        return operations.list(actor, new ListWindow(offset, limit), status);
+        var installations = operations.list(actor, new ListWindow(offset, limit), status);
+        if (installations.isEmpty()) return List.of();
+
+        var jdbc = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(db);
+        var locations = new HashMap<UUID, InstallationLocation>();
+        jdbc.query(
+                """
+                SELECT i.id, p.name, sp.location_name, COALESCE(p.address, r.exact_location) AS address
+                FROM installations i
+                LEFT JOIN properties p ON p.id = i.property_id
+                LEFT JOIN supply_points sp ON sp.id = i.point_id AND sp.property_id = i.property_id
+                LEFT JOIN installation_requests r ON r.request_id = i.id
+                WHERE i.id IN (:ids)
+                """,
+                java.util.Map.of("ids", installations.stream().map(Installation::id).toList()),
+                row -> {
+                    locations.put(
+                            row.getObject("id", UUID.class),
+                            new InstallationLocation(
+                                    row.getString("name"), row.getString("location_name"), row.getString("address")));
+                });
+        var missing = new InstallationLocation(null, null, null);
+        return installations.stream().map(installation -> {
+            var location = locations.getOrDefault(installation.id(), missing);
+            return new InstallationQueueItem(
+                    installation, location.propertyName(), location.pointName(), location.address());
+        }).toList();
     }
 
     @GetMapping("/{id}")
