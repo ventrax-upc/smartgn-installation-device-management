@@ -10,7 +10,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:18081",
+      "url": "http://localhost:8081",
       "description": "Generated server url"
     }
   ],
@@ -992,7 +992,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Installation"
+                    "$ref": "#/components/schemas/InstallationQueueItem"
                   }
                 }
               }
@@ -1047,6 +1047,61 @@
           }
         },
         "security": []
+      }
+    },
+    "/api/v1/installations/{id}/corrective-review": {
+      "post": {
+        "tags": [
+          "Installation requests"
+        ],
+        "summary": "Coordinate a corrective installation review",
+        "description": "Requires SUPERADMIN, current version and a reason for started or completed work. Reserves a different accredited installer and preserves earlier intervention history.",
+        "operationId": "correctiveReview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Resource UUID. Possession of an identifier does not replace authorization.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectiveReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Installation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired, revoked or invalid IAM session."
+          },
+          "403": {
+            "description": "The current account does not have the required role, ownership or meter/function permission."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/installations/{id}/complete": {
@@ -1202,6 +1257,126 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/api/v1/installations/verified": {
+      "post": {
+        "tags": [
+          "Installation requests"
+        ],
+        "summary": "Create a verified installation request",
+        "description": "Creates one provisional request for the verified email. Replaying the proof returns the same request.",
+        "operationId": "createVerified",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifiedCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Required request fields are missing or invalid."
+          },
+          "403": {
+            "description": "A valid email verification is required."
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/installations/email-verifications": {
+      "post": {
+        "tags": [
+          "Installation requests"
+        ],
+        "summary": "Send a checkout verification code",
+        "description": "Delivers a six-digit code and returns only a challenge identifier.",
+        "operationId": "send",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Send"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Request accepted; asynchronous work or delivery may still be pending.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Required request fields are missing or invalid."
+          },
+          "429": {
+            "description": "Verification code request limit exceeded."
+          },
+          "503": {
+            "description": "Email delivery unavailable."
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/installations/email-verifications/confirm": {
+      "post": {
+        "tags": [
+          "Installation requests"
+        ],
+        "summary": "Verify a checkout email",
+        "description": "Validates the code and returns a short-lived proof bound to the verified email.",
+        "operationId": "confirm_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proof"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Required request fields are missing or invalid."
+          },
+          "422": {
+            "description": "Invalid or expired verification code."
+          }
+        },
+        "security": []
       }
     },
     "/api/v1/devices": {
@@ -2416,181 +2591,6 @@
           }
         ]
       }
-    },
-    "/api/v1/installations/verified": {
-      "post": {
-        "tags": [
-          "Installation requests"
-        ],
-        "summary": "Create a verified installation request",
-        "description": "Creates one provisional request for the verified email. Replaying the proof returns the same request.",
-        "operationId": "createVerified",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerifiedCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Resource created.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreatedRequest"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Required request fields are missing or invalid."
-          },
-          "403": {
-            "description": "A valid email verification is required."
-          }
-        },
-        "security": []
-      }
-    },
-    "/api/v1/installations/email-verifications": {
-      "post": {
-        "tags": [
-          "Installation requests"
-        ],
-        "summary": "Send a checkout verification code",
-        "description": "Delivers a six-digit code and returns only a challenge identifier.",
-        "operationId": "send",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Send"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Request accepted; asynchronous work or delivery may still be pending.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/Challenge"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Required request fields are missing or invalid."
-          },
-          "429": {
-            "description": "Verification code request limit exceeded."
-          },
-          "503": {
-            "description": "Email delivery unavailable."
-          }
-        },
-        "security": []
-      }
-    },
-    "/api/v1/installations/email-verifications/confirm": {
-      "post": {
-        "tags": [
-          "Installation requests"
-        ],
-        "summary": "Verify a checkout email",
-        "description": "Validates the code and returns a short-lived proof bound to the verified email.",
-        "operationId": "confirm_1",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Confirm"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Operation completed successfully.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/Proof"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Required request fields are missing or invalid."
-          },
-          "422": {
-            "description": "Invalid or expired verification code."
-          }
-        },
-        "security": []
-      }
-    },
-    "/api/v1/installations/{id}/corrective-review": {
-      "post": {
-        "tags": [
-          "Installation requests"
-        ],
-        "summary": "Coordinate a corrective installation review",
-        "description": "Requires SUPERADMIN, current version and a reason for started or completed work. Reserves a different accredited installer and preserves earlier intervention history.",
-        "operationId": "correctiveReview",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Resource UUID. Possession of an identifier does not replace authorization.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CorrectiveReviewRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Operation completed successfully.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/Installation"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired, revoked or invalid IAM session."
-          },
-          "403": {
-            "description": "The current account does not have the required role, ownership or meter/function permission."
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
     }
   },
   "components": {
@@ -3433,6 +3433,67 @@
           "reason",
           "version"
         ]
+      },
+      "InstallationQueueItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "installerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROVISIONAL",
+              "PENDING",
+              "ASSIGNED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "propertyName": {
+            "type": "string"
+          },
+          "pointName": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          }
+        }
       },
       "DeviceView": {
         "type": "object",
