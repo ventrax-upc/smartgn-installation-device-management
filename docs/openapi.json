@@ -2150,7 +2150,7 @@
           "Internal installation"
         ],
         "summary": "Check a current device association",
-        "description": "Checks the requested association version, provisioning and current owned scope. This is not a historical-reading authorization API. Authentication: private service credential; user JWTs are not accepted. Internal routes must remain outside public gateway routing.",
+        "description": "Checks current publication authorization and includes the confirmed ownership interval for the exact requested version when available. Authentication: private service credential; user JWTs are not accepted. Internal routes must remain outside public gateway routing.",
         "operationId": "authorization",
         "parameters": [
           {
