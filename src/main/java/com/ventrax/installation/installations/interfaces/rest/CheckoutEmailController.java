@@ -56,6 +56,7 @@ public class CheckoutEmailController {
 
 @Service
 class CheckoutEmail {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CheckoutEmail.class);
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final String mode;
@@ -86,7 +87,10 @@ class CheckoutEmail {
     UUID send(String address) {
         boolean local = mode.equals("local") && !fixtureUrl.isBlank();
         boolean resend = mode.equals("resend") && !resendKey.isBlank() && !from.isBlank();
-        if (!local && !resend) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        if (!local && !resend) {
+            log.warn("Checkout email provider is not configured");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Email verification is unavailable");
+        }
         String email = normalize(address);
         UUID challenge = UUID.randomUUID();
         String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
@@ -111,12 +115,23 @@ class CheckoutEmail {
                     .timeout(Duration.ofSeconds(8))
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
                     .build();
-            int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-            if (status >= 200 && status < 300) return challenge;
+            var response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            int status = response.statusCode();
+            if (status >= 200 && status < 300) {
+                if (local) return challenge;
+                var acknowledgment = json.readTree(response.body());
+                if (acknowledgment != null && !acknowledgment.path("id").asText().isBlank()) {
+                    return challenge;
+                }
+                log.warn("Checkout Resend request {} returned no email ID", challenge);
+            } else {
+                log.warn("Checkout email provider rejected request {} (HTTP {})", challenge, status);
+            }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-        } catch (java.io.IOException ignored) {
-            // The caller can request another code after the cooldown.
+            log.warn("Checkout email request {} was interrupted", challenge);
+        } catch (java.io.IOException | tools.jackson.core.JacksonException failure) {
+            log.warn("Checkout email request {} failed ({})", challenge, failure.getClass().getSimpleName());
         }
         throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Email delivery unavailable");
     }
