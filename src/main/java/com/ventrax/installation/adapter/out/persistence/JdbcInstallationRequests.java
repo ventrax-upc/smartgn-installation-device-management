@@ -202,6 +202,32 @@ public class JdbcInstallationRequests
                 });
     }
 
+    @Override
+    public List<TargetOption> targetOptions(Actor actor, UUID id) {
+        actor.requireRole(Role.SUPERADMIN);
+        Installation installation = store.findInstallation(id)
+                .orElseThrow(() -> new DomainException("NOT_FOUND", "Installation not found"));
+        if (installation.status() != InstallationStatus.PENDING
+                || installation.accountId() == null || !store.paymentVerified(id)) {
+            throw new DomainException("CONFLICT", "A paid pending installation is required");
+        }
+
+        Map<UUID, Property> properties = new LinkedHashMap<>();
+        for (Property property : store.listProperties(installation.accountId())) {
+            if (property.active()) properties.put(property.id(), property);
+        }
+
+        return store.listSupplyPointsByProperties(installation.accountId(), List.copyOf(properties.keySet()))
+                .stream()
+                .filter(SupplyPoint::active)
+                .map(point -> {
+                    Property property = properties.get(point.propertyId());
+                    return new TargetOption(property.id(), property.name(), property.address(),
+                            point.id(), point.locationName(), point.serialNumber());
+                })
+                .toList();
+    }
+
     public Installation target(Actor actor, UUID id, Target input) {
         return tx.execute(
                 status -> {

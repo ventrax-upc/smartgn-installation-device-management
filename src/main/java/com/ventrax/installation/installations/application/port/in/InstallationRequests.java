@@ -4,6 +4,7 @@ import com.ventrax.installation.shared.domain.Actor;
 import com.ventrax.installation.shared.domain.InstallationModels.Installation;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public interface InstallationRequests {
@@ -25,6 +26,11 @@ public interface InstallationRequests {
     Installation create(Actor actor, Create input);
 
     Installation confirm(Payment payment);
+
+    record TargetOption(UUID propertyId, String propertyName, String propertyAddress,
+                        UUID supplyPointId, String locationName, String serialNumber) {}
+
+    List<TargetOption> targetOptions(Actor actor, UUID id);
 
     Installation target(Actor actor, UUID id, Target input);
 

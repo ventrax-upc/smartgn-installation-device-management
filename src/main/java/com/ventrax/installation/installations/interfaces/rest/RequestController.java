@@ -165,6 +165,15 @@ public class RequestController {
                         p.confirmed()));
     }
 
+    @GetMapping("/api/v1/installations/{id}/target")
+    @Operation(summary = "List the active supply points eligible for a paid pending request")
+    public List<InstallationRequests.TargetOption> targetOptions(
+            @io.swagger.v3.oas.annotations.Parameter(hidden = true) @RequestAttribute("actor")
+                    Actor actor,
+            @PathVariable UUID id) {
+        return operations.targetOptions(actor, id);
+    }
+
     @PutMapping("/api/v1/installations/{id}/target")
     @Operation(summary = "Link a paid pending request to its customer's active supply point")
     public Installation target(

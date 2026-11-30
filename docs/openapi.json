@@ -394,6 +394,58 @@
       }
     },
     "/api/v1/installations/{id}/target": {
+      "get": {
+        "tags": [
+          "Installation requests"
+        ],
+        "summary": "List the active supply points eligible for a paid pending request",
+        "description": "Requires a current SUPERADMIN session. Results are scoped to the request customer and contain only active properties and supply points.",
+        "operationId": "targetOptions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Resource UUID. Possession of an identifier does not replace authorization.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TargetOption"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired, revoked or invalid IAM session."
+          },
+          "403": {
+            "description": "The current account does not have the required role, ownership or meter/function permission."
+          },
+          "404": {
+            "description": "Installation not found."
+          },
+          "409": {
+            "description": "A paid pending installation with a customer account is required."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
       "put": {
         "tags": [
           "Installation requests"
@@ -2797,6 +2849,31 @@
           },
           "available": {
             "type": "boolean"
+          }
+        }
+      },
+      "TargetOption": {
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "propertyName": {
+            "type": "string"
+          },
+          "propertyAddress": {
+            "type": "string"
+          },
+          "supplyPointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationName": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
           }
         }
       },
