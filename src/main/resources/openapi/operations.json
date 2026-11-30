@@ -14,6 +14,15 @@
   "operations": [
     {
       "method": "GET",
+      "path": "/api/v1/installations/{id}/target",
+      "tag": "Installation requests",
+      "summary": "List the active supply points eligible for a paid pending request",
+      "description": "Requires a current SUPERADMIN session. Results are scoped to the request customer and contain only active properties and supply points.",
+      "success": 200,
+      "security": "bearerAuth"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/properties",
       "tag": "Properties",
       "summary": "List owned properties",
